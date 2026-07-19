@@ -1,0 +1,75 @@
+---
+- name: Stage static network configuration
+  hosts: app
+  become: true
+  gather_facts: false
+
+  vars:
+    network_interface: ens33
+    static_ip: 192.168.210.10/24
+    default_gateway: 192.168.210.2
+    dns_servers:
+      - 192.168.210.2
+
+  tasks:
+    - name: Back up original Netplan configuration
+      ansible.builtin.copy:
+        src: /etc/netplan/50-cloud-init.yaml
+        dest: /etc/netplan/50-cloud-init.yaml.before-static
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0600"
+        force: false
+
+    - name: Prevent cloud-init from overwriting network configuration
+      ansible.builtin.copy:
+        dest: /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
+        content: |
+          network: {config: disabled}
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Create static Netplan configuration
+      ansible.builtin.copy:
+        dest: /etc/netplan/99-static-ip.yaml
+        content: |
+          network:
+            version: 2
+            renderer: networkd
+            ethernets:
+              {{ network_interface }}:
+                dhcp4: false
+                addresses:
+                  - {{ static_ip }}
+                routes:
+                  - to: default
+                    via: {{ default_gateway }}
+                nameservers:
+                  addresses:
+          {% for dns in dns_servers %}
+                    - {{ dns }}
+          {% endfor %}
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Validate Netplan configuration
+      ansible.builtin.command:
+        cmd: netplan generate
+      changed_when: false
+
+    - name: Display staged network configuration
+      ansible.builtin.command:
+        cmd: netplan get
+      register: netplan_result
+      changed_when: false
+
+    - name: Show staged network configuration
+      ansible.builtin.debug:
+        var: netplan_result.stdout_lines
+
+    - name: Remind that configuration is not applied yet
+      ansible.builtin.debug:
+        msg: "Static IP configuration is staged but has not been applied."

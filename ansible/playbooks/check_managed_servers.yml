@@ -1,0 +1,126 @@
+---
+- name: Check managed servers baseline
+  hosts: managed
+  gather_facts: true
+
+  tasks:
+    - name: Show inventory variables
+      ansible.builtin.debug:
+        msg:
+          - "host={{ inventory_hostname }}"
+          - "role={{ server_role }}"
+          - "ip={{ static_ipv4_plain }}"
+          - "cidr={{ static_ipv4_address }}"
+          - "expected_cpu={{ expected_cpu_cores }}"
+          - "expected_memory={{ expected_memory_gib }}GiB"
+
+    - name: Check hostname
+      ansible.builtin.command: hostname
+      register: hostname_result
+      changed_when: false
+
+    - name: Assert hostname matches inventory name
+      ansible.builtin.assert:
+        that:
+          - hostname_result.stdout == inventory_hostname
+        fail_msg: "Hostname mismatch. Expected {{ inventory_hostname }}, got {{ hostname_result.stdout }}"
+        success_msg: "Hostname is correct: {{ inventory_hostname }}"
+
+    - name: Check IP addresses
+      ansible.builtin.command: hostname -I
+      register: ip_result
+      changed_when: false
+
+    - name: Assert static IP exists on server
+      ansible.builtin.assert:
+        that:
+          - static_ipv4_plain in ip_result.stdout
+        fail_msg: "Static IP {{ static_ipv4_plain }} not found. Current IPs: {{ ip_result.stdout }}"
+        success_msg: "Static IP is present: {{ static_ipv4_plain }}"
+
+    - name: Check CPU cores
+      ansible.builtin.command: nproc
+      register: cpu_result
+      changed_when: false
+
+    - name: Assert CPU cores match expectation
+      ansible.builtin.assert:
+        that:
+          - (cpu_result.stdout | int) == (expected_cpu_cores | int)
+        fail_msg: "CPU core mismatch. Expected {{ expected_cpu_cores }}, got {{ cpu_result.stdout }}"
+        success_msg: "CPU cores are correct: {{ expected_cpu_cores }}"
+
+    - name: Show memory information
+      ansible.builtin.debug:
+        msg: "Memory total is {{ ansible_facts['memtotal_mb'] }} MB, expected about {{ expected_memory_gib }} GiB"
+
+    - name: Assert memory is reasonable
+      ansible.builtin.assert:
+        that:
+          - (ansible_facts['memtotal_mb'] | int) >= ((expected_memory_gib | int) * 900)
+        fail_msg: "Memory seems too small. Expected about {{ expected_memory_gib }} GiB, got {{ ansible_facts['memtotal_mb'] }} MB"
+        success_msg: "Memory is reasonable: {{ ansible_facts['memtotal_mb'] }} MB"
+
+    - name: Check root filesystem size
+      ansible.builtin.shell: df -BG / | awk 'NR==2 {gsub(/G/,"",$2); print $2}'
+      register: root_disk_result
+      changed_when: false
+
+    - name: Assert root filesystem size is reasonable
+      ansible.builtin.assert:
+        that:
+          - (root_disk_result.stdout | int) >= ((expected_root_disk_gib | int) - 1)
+        fail_msg: "Root disk seems too small. Expected about {{ expected_root_disk_gib }} GiB, got {{ root_disk_result.stdout }} GiB"
+        success_msg: "Root disk is reasonable: {{ root_disk_result.stdout }} GiB"
+
+    - name: Check SSH service status
+      ansible.builtin.command: systemctl is-active ssh
+      register: ssh_result
+      changed_when: false
+
+    - name: Assert SSH service is active
+      ansible.builtin.assert:
+        that:
+          - ssh_result.stdout == "active"
+        fail_msg: "SSH service is not active. Current status: {{ ssh_result.stdout }}"
+        success_msg: "SSH service is active"
+
+    - name: Check timezone
+      ansible.builtin.command: timedatectl show -p Timezone --value
+      register: timezone_result
+      changed_when: false
+
+    - name: Assert timezone matches expectation
+      ansible.builtin.assert:
+        that:
+          - timezone_result.stdout == common_timezone
+        fail_msg: "Timezone mismatch. Expected {{ common_timezone }}, got {{ timezone_result.stdout }}"
+        success_msg: "Timezone is correct: {{ common_timezone }}"
+
+    - name: Check default route
+      ansible.builtin.command: ip route show default
+      register: route_result
+      changed_when: false
+
+    - name: Assert default route uses VMware NAT gateway
+      ansible.builtin.assert:
+        that:
+          - vmware_nat_gateway in route_result.stdout
+        fail_msg: "Default gateway {{ vmware_nat_gateway }} not found. Current route: {{ route_result.stdout }}"
+        success_msg: "Default gateway is correct: {{ vmware_nat_gateway }}"
+
+    - name: Check Netplan static IP configuration file
+      ansible.builtin.command: grep -F "{{ static_ipv4_address }}" "{{ netplan_config_file }}"
+      register: netplan_ip_result
+      changed_when: false
+
+    - name: Assert Netplan file contains expected static IP
+      ansible.builtin.assert:
+        that:
+          - static_ipv4_address in netplan_ip_result.stdout
+        fail_msg: "Netplan file does not contain {{ static_ipv4_address }}"
+        success_msg: "Netplan file contains expected static IP: {{ static_ipv4_address }}"
+
+    - name: Show baseline check summary
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} baseline check passed. role={{ server_role }}, ip={{ static_ipv4_plain }}"

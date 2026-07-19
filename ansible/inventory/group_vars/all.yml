@@ -1,0 +1,9 @@
+---
+project_name: ops-platform
+project_stage: stage1-linux-ansible
+common_timezone: Asia/Shanghai
+
+vmware_nat_subnet: 192.168.210.0/24
+vmware_nat_gateway: 192.168.210.2
+vmware_nat_dns:
+  - 192.168.210.2

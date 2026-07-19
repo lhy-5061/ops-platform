@@ -1,0 +1,10 @@
+---
+managed_user: opsadmin
+ansible_become: true
+ansible_become_method: sudo
+
+base_app_dir: /opt/ops-platform
+base_log_dir: /var/log/ops-platform
+
+netplan_renderer: networkd
+netplan_config_file: /etc/netplan/99-static-ip.yaml

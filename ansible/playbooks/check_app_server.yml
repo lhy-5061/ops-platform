@@ -1,0 +1,48 @@
+---
+- name: Check app server status
+  hosts: app
+  gather_facts: true
+  become: true
+
+  tasks:
+    - name: Display basic system information
+      ansible.builtin.debug:
+        msg:
+          - "Hostname: {{ ansible_facts['hostname'] }}"
+          - "Operating system: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+          - "Kernel: {{ ansible_facts['kernel'] }}"
+          - "Architecture: {{ ansible_facts['architecture'] }}"
+          - "CPU cores: {{ ansible_facts['processor_vcpus'] }}"
+          - "Total memory: {{ ansible_facts['memtotal_mb'] }} MB"
+          - "IPv4 address: {{ ansible_facts['default_ipv4']['address'] | default('unknown') }}"
+
+    - name: Check root filesystem usage
+      ansible.builtin.command:
+        cmd: df -h /
+      register: root_disk
+      changed_when: false
+
+    - name: Display root filesystem usage
+      ansible.builtin.debug:
+        var: root_disk.stdout_lines
+
+    - name: Check SSH service status
+      ansible.builtin.command:
+        cmd: systemctl is-active ssh
+      register: ssh_status
+      changed_when: false
+      failed_when: ssh_status.stdout | trim != "active"
+
+    - name: Display SSH service status
+      ansible.builtin.debug:
+        msg: "SSH service status: {{ ssh_status.stdout }}"
+
+    - name: Check system uptime
+      ansible.builtin.command:
+        cmd: uptime -p
+      register: uptime_result
+      changed_when: false
+
+    - name: Display system uptime
+      ansible.builtin.debug:
+        msg: "{{ uptime_result.stdout }}"

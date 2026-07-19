@@ -1,0 +1,26 @@
+---
+- name: Verify Ansible control node
+  hosts: control
+  gather_facts: true
+
+  tasks:
+    - name: Show hostname
+      ansible.builtin.debug:
+        msg: "{{ ansible_facts['hostname'] }}"
+
+    - name: Show operating system
+      ansible.builtin.debug:
+        msg: "{{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+
+    - name: Show total memory
+      ansible.builtin.debug:
+        msg: "{{ ansible_facts['memtotal_mb'] }} MB"
+
+    - name: Check current user
+      ansible.builtin.command: whoami
+      register: current_user
+      changed_when: false
+
+    - name: Show current user
+      ansible.builtin.debug:
+        msg: "{{ current_user.stdout }}"

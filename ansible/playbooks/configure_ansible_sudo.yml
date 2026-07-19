@@ -1,0 +1,16 @@
+---
+- name: Configure passwordless sudo for Ansible
+  hosts: app
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Allow opsadmin to use sudo without a password
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/90-opsadmin-ansible
+        content: |
+          opsadmin ALL=(ALL) NOPASSWD: ALL
+        owner: root
+        group: root
+        mode: "0440"
+        validate: "/usr/sbin/visudo -cf %s"

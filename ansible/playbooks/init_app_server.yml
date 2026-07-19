@@ -1,0 +1,80 @@
+---
+- name: Initialize app server
+  hosts: app
+  become: true
+  gather_facts: true
+
+  vars:
+    server_timezone: Asia/Shanghai
+
+    base_packages:
+      - curl
+      - wget
+      - vim
+      - git
+      - tree
+      - jq
+      - unzip
+      - net-tools
+      - lsof
+      - htop
+      - rsync
+      - ca-certificates
+      - gnupg
+      - software-properties-common
+      - python3-pip
+      - python3-venv
+      - open-vm-tools
+
+  tasks:
+    - name: Read current timezone
+      ansible.builtin.command:
+        cmd: timedatectl show --property=Timezone --value
+      register: current_timezone
+      changed_when: false
+
+    - name: Set server timezone
+      ansible.builtin.command:
+        cmd: "timedatectl set-timezone {{ server_timezone }}"
+      when: current_timezone.stdout | trim != server_timezone
+
+    - name: Update apt package cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install base operation packages
+      ansible.builtin.apt:
+        name: "{{ base_packages }}"
+        state: present
+
+    - name: Ensure open-vm-tools is enabled and running
+      ansible.builtin.service:
+        name: open-vm-tools
+        state: started
+        enabled: true
+
+    - name: Create application directory
+      ansible.builtin.file:
+        path: /opt/ops-platform
+        state: directory
+        owner: opsadmin
+        group: opsadmin
+        mode: "0755"
+
+    - name: Create application log directory
+      ansible.builtin.file:
+        path: /var/log/ops-platform
+        state: directory
+        owner: opsadmin
+        group: opsadmin
+        mode: "0755"
+
+    - name: Display initialization result
+      ansible.builtin.debug:
+        msg:
+          - "Server: {{ inventory_hostname }}"
+          - "Timezone: {{ server_timezone }}"
+          - "Base packages have been installed"
+          - "Application directory: /opt/ops-platform"
+          - "Log directory: /var/log/ops-platform"

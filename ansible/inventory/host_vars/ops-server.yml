@@ -1,0 +1,21 @@
+---
+server_role: ops
+server_description: operations, database, monitoring and logging server
+
+netplan_interface: ens33
+static_ipv4_address: 192.168.210.20/24
+static_ipv4_plain: 192.168.210.20
+
+expected_cpu_cores: 4
+expected_memory_gib: 4
+expected_root_disk_gib: 28
+
+future_services:
+  - mysql
+  - redis
+  - prometheus
+  - grafana
+  - alertmanager
+  - elasticsearch
+  - logstash
+  - kibana

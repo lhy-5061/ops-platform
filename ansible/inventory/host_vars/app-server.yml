@@ -1,0 +1,17 @@
+---
+server_role: app
+server_description: application server
+
+netplan_interface: ens33
+static_ipv4_address: 192.168.210.10/24
+static_ipv4_plain: 192.168.210.10
+
+expected_cpu_cores: 2
+expected_memory_gib: 2
+expected_root_disk_gib: 28
+
+future_services:
+  - nginx
+  - gunicorn
+  - flask_app
+  - docker
