@@ -4,8 +4,8 @@ Ops Platform API is a minimal Flask application used as the business service
 for the cloud-native operations and SRE training project.
 
 The application currently provides basic service information, liveness,
-readiness, and version endpoints. It will later be deployed with Gunicorn,
-Nginx, Docker Compose, monitoring, logging, and Kubernetes.
+readiness, and version endpoints. It can run with Gunicorn and will later be
+deployed with Nginx, Docker Compose, monitoring, logging, and Kubernetes.
 
 ## Project Structure
 
@@ -57,6 +57,20 @@ python app/src/ops_app/app.py
 
 The application listens on port `5000`.
 
+## Run with Gunicorn
+
+Gunicorn is used as the production WSGI server for the application.
+
+Start Gunicorn with two synchronous workers:
+
+```bash
+gunicorn --chdir app/src --bind 0.0.0.0:5000 --workers 2 --access-logfile - ops_app.app:app
+```
+
+The command starts one Gunicorn master process and two worker processes.
+Access logs are written to standard output so they can later be collected by
+Docker and the logging system.
+
 ## Verification
 
 Open another WSL terminal and run:
@@ -77,7 +91,7 @@ Press `Ctrl+C` in the terminal running the Flask application.
 ## Production Note
 
 The Flask development server is used only for local development and
-verification. It must not be used as the production application server.
+verification.
 
-The application will use Gunicorn as its production WSGI server and Nginx as
-the reverse proxy in the next deployment stage.
+Gunicorn is the production WSGI server for the application. Nginx will be
+added as the reverse proxy during the Docker Compose deployment.
