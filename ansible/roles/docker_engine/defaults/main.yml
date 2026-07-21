@@ -1,0 +1,31 @@
+---
+docker_supported_distribution: "Ubuntu"
+docker_supported_release: "noble"
+
+docker_repository_url: "https://download.docker.com/linux/ubuntu"
+docker_gpg_key_url: "https://download.docker.com/linux/ubuntu/gpg"
+docker_keyring_directory: "/etc/apt/keyrings"
+docker_gpg_key_path: "{{ docker_keyring_directory }}/docker.asc"
+
+docker_prerequisite_packages:
+  - ca-certificates
+  - python3-debian
+
+docker_conflicting_packages:
+  - docker.io
+  - docker-compose
+  - docker-compose-v2
+  - docker-doc
+  - podman-docker
+  - containerd
+  - runc
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+docker_admin_users:
+  - "{{ ansible_user }}"
