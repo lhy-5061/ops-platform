@@ -37,3 +37,7 @@ crash.log
 
 # Docker temporary files
 docker-data/
+
+# Local backup files
+*.bak
+*.bak-*

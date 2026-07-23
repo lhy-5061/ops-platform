@@ -1,17 +1,16 @@
 from flask import Flask, jsonify
 
-
-APP_NAME = "ops-platform-api"
-APP_VERSION = "0.1.0"
+from ops_app.config import Config
 
 
 app = Flask(__name__)
+app.config.from_object(Config)
 
 
 @app.get("/")
 def index():
     return jsonify(
-        service=APP_NAME,
+        service=app.config["APP_NAME"],
         message="Ops Platform API is running",
     ), 200
 
@@ -29,8 +28,8 @@ def readyz():
 @app.get("/api/version")
 def version():
     return jsonify(
-        service=APP_NAME,
-        version=APP_VERSION,
+        service=app.config["APP_NAME"],
+        version=app.config["APP_VERSION"],
     ), 200
 
 
