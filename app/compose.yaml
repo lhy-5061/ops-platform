@@ -4,12 +4,12 @@ services:
       context: .
       dockerfile: Dockerfile
 
-    image: ops-platform-api:0.1.0
+    image: ops-platform-api:0.2.0
     container_name: ops-platform-api
 
     environment:
       APP_NAME: ops-platform-api
-      APP_VERSION: "0.1.0"
+      APP_VERSION: "0.2.0"
 
     ports:
       - "5000:5000"
